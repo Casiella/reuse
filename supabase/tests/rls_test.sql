@@ -11,7 +11,9 @@ language plpgsql as $$
 declare dapat text; n bigint;
 begin
   perform set_config('request.jwt.claim.sub', uid::text, false);
-  perform set_config('request.jwt.claims', json_build_object('email', email)::text, false);
+  perform set_config('request.jwt.claims', case when email like '%#otp'
+      then json_build_object('email', replace(email,'#otp',''), 'amr', json_build_array(json_build_object('method','otp')))::text
+      else json_build_object('email', email, 'amr', json_build_array(json_build_object('method','password')))::text end, false);
   begin
     execute 'set role authenticated';
     if harap like 'rows:%' then execute 'select count(*) from (' || q || ') t' into n; dapat := 'rows:' || n;
@@ -44,11 +46,15 @@ update public.settings set value = 'false'::jsonb where key = 'pay_auto';
 \set G '''dddddddd-0000-0000-0000-000000000004'''
 \set Z '''eeeeeeee-0000-0000-0000-000000000005'''
 
-select pg_temp.uji('Profil: email gmail ditolak', :G, 'g@gmail.com', $q$insert into profiles values ('dddddddd-0000-0000-0000-000000000004','g@gmail.com','G','unpad')$q$, 'fail');
-select pg_temp.uji('Profil: A buat profil sendiri', :A, 'a@mail.unpad.ac.id', $q$insert into profiles values ('aaaaaaaa-0000-0000-0000-000000000001','a@mail.unpad.ac.id','A','unpad')$q$, 'ok');
-select pg_temp.uji('Profil: B buat profil sendiri', :B, 'b@mail.unpad.ac.id', $q$insert into profiles values ('bbbbbbbb-0000-0000-0000-000000000002','b@mail.unpad.ac.id','B','unpad')$q$, 'ok');
-select pg_temp.uji('Profil: X buat profil sendiri', :X, 'x@itb.ac.id', $q$insert into profiles values ('cccccccc-0000-0000-0000-000000000003','x@itb.ac.id','X','itb')$q$, 'ok');
-select pg_temp.uji('Profil: Z (admin) buat profil', :Z, 'admin@unpad.ac.id', $q$insert into profiles values ('eeeeeeee-0000-0000-0000-000000000005','admin@unpad.ac.id','Admin','unpad')$q$, 'ok');
+select pg_temp.uji('Profil: email gmail ditolak', :G, 'g@gmail.com', $q$insert into profiles (id,email,name,campus,terms_at) values ('dddddddd-0000-0000-0000-000000000004','g@gmail.com','G','unpad',now())$q$, 'fail');
+select pg_temp.uji('Profil: A buat profil sendiri', :A, 'a@mail.unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('aaaaaaaa-0000-0000-0000-000000000001','a@mail.unpad.ac.id','A','unpad',now())$q$, 'ok');
+select pg_temp.uji('Profil: B buat profil sendiri', :B, 'b@mail.unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('bbbbbbbb-0000-0000-0000-000000000002','b@mail.unpad.ac.id','B','unpad',now())$q$, 'ok');
+select pg_temp.uji('Profil: X buat profil sendiri', :X, 'x@itb.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('cccccccc-0000-0000-0000-000000000003','x@itb.ac.id','X','itb',now())$q$, 'ok');
+select pg_temp.uji('Profil: Z (admin) buat profil', :Z, 'admin@unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('eeeeeeee-0000-0000-0000-000000000005','admin@unpad.ac.id','Admin','unpad',now())$q$, 'ok');
+-- akun uji dianggap sudah verifikasi email (verifikasi diuji di bagian akhir)
+select set_config('reuse.sys','1',false);
+update public.profiles set verified_at = now();
+select set_config('reuse.sys','',false);
 select pg_temp.uji('Profil: A ubah profil B', :A, 'a@mail.unpad.ac.id', $q$update profiles set name='hack' where id='bbbbbbbb-0000-0000-0000-000000000002'$q$, 'fail');
 select pg_temp.uji('Admin: A tidak bisa jadikan diri admin', :A, 'a@mail.unpad.ac.id', $q$insert into admins values ('aaaaaaaa-0000-0000-0000-000000000001')$q$, 'fail');
 
@@ -98,7 +104,7 @@ select pg_temp.uji('Kampus: admin ubah titik COD', :Z, 'admin@unpad.ac.id', $q$u
 select pg_temp.uji('Kampus: admin tambah kampus', :Z, 'admin@unpad.ac.id', $q$insert into campuses (id,name,short,loc,domain,cod) values ('unair','Universitas Airlangga','Unair','Surabaya','unair.ac.id','{"Gerbang Kampus C"}')$q$, 'ok');
 select pg_temp.uji('Kampus: domain harus .ac.id', :Z, 'admin@unpad.ac.id', $q$insert into campuses (id,name,short,domain,cod) values ('x1','Kampus X','X','x.com','{"X"}')$q$, 'fail');
 select pg_temp.uji('Kampus: titik COD tidak boleh kosong', :Z, 'admin@unpad.ac.id', $q$update campuses set cod='{}' where id='unpad'$q$, 'fail');
-select pg_temp.uji('Kampus: profil dengan kampus tak terdaftar ditolak', :G, 'g@unpad.ac.id', $q$insert into profiles values ('dddddddd-0000-0000-0000-000000000004','g@unpad.ac.id','G','ngasal')$q$, 'fail');
+select pg_temp.uji('Kampus: profil dengan kampus tak terdaftar ditolak', :G, 'g@unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('dddddddd-0000-0000-0000-000000000004','g@unpad.ac.id','G','ngasal',now())$q$, 'fail');
 
 -- Biaya posting Rp2.000 (QRIS manual)
 select pg_temp.uji('Bayar: tanpa QRIS, posting tetap gratis', :A, 'a@mail.unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('aaaaaaaa-0000-0000-0000-000000000001','unpad','Tes gratis','Lainnya','Baik','Donate',0,'{x}') returning pay_status$q$, 'ok');
@@ -194,9 +200,10 @@ select pg_temp.uji('Komplain: B melihat jawaban admin', :B, 'b@mail.unpad.ac.id'
 select pg_temp.uji('Komplain: setelah selesai B bisa lapor lagi', :B, 'b@mail.unpad.ac.id', $q$insert into reports (reporter,target,item_id,reason) values ('bbbbbbbb-0000-0000-0000-000000000002','aaaaaaaa-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000003','Lainnya')$q$, 'ok');
 select pg_temp.uji('Komplain: tidak ada yang bisa hapus laporan', :B, 'b@mail.unpad.ac.id', $q$delete from reports$q$, 'fail');
 
--- Konfirmasi bayar otomatis
+-- Konfirmasi bayar otomatis (hanya berlaku saat QRIS demo)
 update public.settings set value = '2000'::jsonb where key = 'sundul_fee';
 update public.settings set value = 'true'::jsonb where key = 'pay_auto';
+update public.settings set value = 'true'::jsonb where key = 'qris_demo';
 select pg_temp.uji('Otomatis: A posting barang baru (belum tampil)', :A, 'a@mail.unpad.ac.id', $q$insert into items (id,owner,campus,title,category,condition,mode,price,cod,photos) values ('11111111-0000-0000-0000-000000000005','aaaaaaaa-0000-0000-0000-000000000001','unpad','Setrika','Elektronik','Baik','Sell',30000,0,'{x}')$q$, 'ok');
 select pg_temp.uji('Otomatis: tersembunyi dari B sebelum bayar', :B, 'b@mail.unpad.ac.id', $q$select * from items where id='11111111-0000-0000-0000-000000000005'$q$, 'rows:0');
 select pg_temp.uji('Otomatis: A bayar tanpa bukti', :A, 'a@mail.unpad.ac.id', $q$insert into payments (item_id,owner,amount) values ('11111111-0000-0000-0000-000000000005','aaaaaaaa-0000-0000-0000-000000000001',1)$q$, 'ok');
@@ -212,6 +219,103 @@ select pg_temp.uji('Manual lagi: A posting barang', :A, 'a@mail.unpad.ac.id', $q
 select pg_temp.uji('Manual lagi: bayar tanpa bukti ditolak', :A, 'a@mail.unpad.ac.id', $q$insert into payments (item_id,owner,amount) values ('11111111-0000-0000-0000-000000000006','aaaaaaaa-0000-0000-0000-000000000001',2000)$q$, 'fail');
 select pg_temp.uji('Manual lagi: dengan bukti menunggu admin', :A, 'a@mail.unpad.ac.id', $q$insert into payments (item_id,owner,amount,proof_path) values ('11111111-0000-0000-0000-000000000006','aaaaaaaa-0000-0000-0000-000000000001',2000,'aaaaaaaa-0000-0000-0000-000000000001/m.jpg') returning 1$q$, 'ok');
 select pg_temp.uji('Manual lagi: status menunggu', :A, 'a@mail.unpad.ac.id', $q$select * from payments where item_id='11111111-0000-0000-0000-000000000006' and status='pending'$q$, 'rows:1');
+
+-- ===== Migrasi 014: verifikasi, kampus, tangguhkan, blokir, edit, bukti komplain, favorit, foto chat =====
+update public.settings set value = '0'::jsonb where key = 'post_fee';
+update public.settings set value = 'true'::jsonb where key = 'require_verified';
+insert into auth.users values ('f0000000-0000-0000-0000-000000000006','v@unpad.ac.id'), ('f0000000-0000-0000-0000-000000000007','w@unand.ac.id');
+\set V '''f0000000-0000-0000-0000-000000000006'''
+\set W '''f0000000-0000-0000-0000-000000000007'''
+select pg_temp.uji('Verifikasi: tanpa setuju ketentuan ditolak', :V, 'v@unpad.ac.id', $q$insert into profiles (id,email,name,campus) values ('f0000000-0000-0000-0000-000000000006','v@unpad.ac.id','V','unpad')$q$, 'fail');
+select pg_temp.uji('Kampus: email Unand tidak bisa pilih UI', :W, 'w@unand.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('f0000000-0000-0000-0000-000000000007','w@unand.ac.id','W','ui',now())$q$, 'fail');
+select pg_temp.uji('Kampus: email Unpad tidak bisa pilih ITB', :V, 'v@unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('f0000000-0000-0000-0000-000000000006','v@unpad.ac.id','V','itb',now())$q$, 'fail');
+select pg_temp.uji('Verifikasi: V daftar pakai password (belum terverifikasi)', :V, 'v@unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at,verified_at) values ('f0000000-0000-0000-0000-000000000006','v@unpad.ac.id','V','unpad',now(),now())$q$, 'ok');
+select pg_temp.uji('Verifikasi: tidak bisa memalsukan verified_at saat daftar', :V, 'v@unpad.ac.id', $q$select id from profiles where id='f0000000-0000-0000-0000-000000000006' and verified_at is null$q$, 'rows:1');
+select pg_temp.uji('Verifikasi: tidak bisa set verified_at sendiri', :V, 'v@unpad.ac.id', $q$update profiles set verified_at=now() where id='f0000000-0000-0000-0000-000000000006'$q$, 'fail');
+select pg_temp.uji('Verifikasi: tidak bisa ganti email profil', :V, 'v@unpad.ac.id', $q$update profiles set email='rektor@unpad.ac.id' where id='f0000000-0000-0000-0000-000000000006'$q$, 'fail');
+select pg_temp.uji('Verifikasi: belum verifikasi tidak bisa posting', :V, 'v@unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('f0000000-0000-0000-0000-000000000006','unpad','Lampu','Elektronik','Baik','Donate',0,'{x}')$q$, 'fail');
+select pg_temp.uji('Verifikasi: belum verifikasi tidak bisa mulai chat', :V, 'v@unpad.ac.id', $q$insert into conversations (item_id,buyer_id,seller_id) values ('11111111-0000-0000-0000-000000000005','f0000000-0000-0000-0000-000000000006','aaaaaaaa-0000-0000-0000-000000000001')$q$, 'fail');
+select pg_temp.uji('Verifikasi: belum verifikasi tetap bisa minta bantuan admin', :V, 'v@unpad.ac.id', $q$insert into reports (reporter,reason,detail) values ('f0000000-0000-0000-0000-000000000006','Bantuan','Link verifikasi tidak masuk')$q$, 'ok');
+select pg_temp.uji('Verifikasi: login password tidak memverifikasi', :V, 'v@unpad.ac.id', $q$select 1 where verify_me()$q$, 'rows:0');
+select pg_temp.uji('Verifikasi: masuk lewat link email memverifikasi', :V, 'v@unpad.ac.id#otp', $q$select 1 where verify_me()$q$, 'rows:1');
+select pg_temp.uji('Verifikasi: setelah verifikasi bisa posting', :V, 'v@unpad.ac.id', $q$insert into items (id,owner,campus,title,category,condition,mode,cod,photos) values ('11111111-0000-0000-0000-000000000007','f0000000-0000-0000-0000-000000000006','unpad','Lampu belajar','Elektronik','Baik','Donate',0,'{x}')$q$, 'ok');
+select pg_temp.uji('Kampus: tidak bisa pindah ke kampus lain', :V, 'v@unpad.ac.id', $q$update profiles set campus='itb' where id='f0000000-0000-0000-0000-000000000006'$q$, 'fail');
+select pg_temp.uji('Ketentuan: status akun sendiri terbaca', :V, 'v@unpad.ac.id', $q$select 1 where (my_account()->>'verified')::boolean and (my_account()->>'campus_ok')::boolean$q$, 'rows:1');
+
+-- Edit barang
+select pg_temp.uji('Edit: V ubah judul & harga barangnya', :V, 'v@unpad.ac.id', $q$update items set title='Lampu belajar LED', mode='Sell', price=25000 where id='11111111-0000-0000-0000-000000000007'$q$, 'ok');
+select pg_temp.uji('Edit: tercatat waktu edit', :B, 'b@mail.unpad.ac.id', $q$select * from items where id='11111111-0000-0000-0000-000000000007' and edited_at is not null and title='Lampu belajar LED'$q$, 'rows:1');
+select pg_temp.uji('Edit: tidak bisa pindah kampus barang', :V, 'v@unpad.ac.id', $q$update items set campus='itb' where id='11111111-0000-0000-0000-000000000007'$q$, 'fail');
+select pg_temp.uji('Edit: B tidak bisa edit barang V', :B, 'b@mail.unpad.ac.id', $q$update items set title='Hack' where id='11111111-0000-0000-0000-000000000007'$q$, 'fail');
+select pg_temp.uji('Edit: harga di bawah Rp1.000 ditolak', :V, 'v@unpad.ac.id', $q$update items set price=5 where id='11111111-0000-0000-0000-000000000007'$q$, 'fail');
+
+-- Blokir
+select pg_temp.uji('Blokir: B mulai chat dengan V', :B, 'b@mail.unpad.ac.id', $q$insert into conversations (id,item_id,buyer_id,seller_id) values ('33333333-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000007','bbbbbbbb-0000-0000-0000-000000000002','f0000000-0000-0000-0000-000000000006')$q$, 'ok');
+select pg_temp.uji('Blokir: V memblokir B', :V, 'v@unpad.ac.id', $q$insert into blocks (blocker,blocked) values ('f0000000-0000-0000-0000-000000000006','bbbbbbbb-0000-0000-0000-000000000002')$q$, 'ok');
+select pg_temp.uji('Blokir: B tidak bisa kirim pesan ke V', :B, 'b@mail.unpad.ac.id', $q$insert into messages (conversation_id,sender,body) values ('33333333-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','halo?')$q$, 'fail');
+select pg_temp.uji('Blokir: V juga tidak bisa kirim ke B', :V, 'v@unpad.ac.id', $q$insert into messages (conversation_id,sender,body) values ('33333333-0000-0000-0000-000000000001','f0000000-0000-0000-0000-000000000006','halo')$q$, 'fail');
+select pg_temp.uji('Blokir: B tidak bisa lihat daftar blokir V', :B, 'b@mail.unpad.ac.id', $q$select * from blocks$q$, 'rows:0');
+select pg_temp.uji('Blokir: B tahu chat terblokir', :B, 'b@mail.unpad.ac.id', $q$select 1 where chat_blocked('33333333-0000-0000-0000-000000000001')$q$, 'rows:1');
+select pg_temp.uji('Blokir: B tidak bisa memblokir atas nama V', :B, 'b@mail.unpad.ac.id', $q$insert into blocks (blocker,blocked) values ('f0000000-0000-0000-0000-000000000006','aaaaaaaa-0000-0000-0000-000000000001')$q$, 'fail');
+select pg_temp.uji('Blokir: V buka blokir', :V, 'v@unpad.ac.id', $q$delete from blocks where blocked='bbbbbbbb-0000-0000-0000-000000000002'$q$, 'ok');
+select pg_temp.uji('Blokir: setelah dibuka B bisa kirim lagi', :B, 'b@mail.unpad.ac.id', $q$insert into messages (conversation_id,sender,body) values ('33333333-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','halo lagi')$q$, 'ok');
+
+-- Foto di chat
+select pg_temp.uji('Foto chat: B kirim foto di chatnya', :B, 'b@mail.unpad.ac.id', $q$insert into messages (conversation_id,sender,body,image_path) values ('33333333-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','📷 Foto','33333333-0000-0000-0000-000000000001/bbbbbbbb-0000-0000-0000-000000000002-1.jpg')$q$, 'ok');
+select pg_temp.uji('Foto chat: path foto orang lain ditolak', :B, 'b@mail.unpad.ac.id', $q$insert into messages (conversation_id,sender,body,image_path) values ('33333333-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','x','33333333-0000-0000-0000-000000000001/f0000000-0000-0000-0000-000000000006-1.jpg')$q$, 'fail');
+select pg_temp.uji('Foto chat: B upload ke folder chatnya', :B, 'b@mail.unpad.ac.id', $q$insert into storage.objects (bucket_id,name) values ('chat-images','33333333-0000-0000-0000-000000000001/bbbbbbbb-0000-0000-0000-000000000002-1.jpg')$q$, 'ok');
+select pg_temp.uji('Foto chat: X tidak bisa upload ke chat orang', :X, 'x@itb.ac.id', $q$insert into storage.objects (bucket_id,name) values ('chat-images','33333333-0000-0000-0000-000000000001/cccccccc-0000-0000-0000-000000000003-1.jpg')$q$, 'fail');
+select pg_temp.uji('Foto chat: V (peserta) bisa lihat foto', :V, 'v@unpad.ac.id', $q$select * from storage.objects where bucket_id='chat-images'$q$, 'rows:1');
+select pg_temp.uji('Foto chat: X tidak bisa lihat foto', :X, 'x@itb.ac.id', $q$select * from storage.objects where bucket_id='chat-images'$q$, 'rows:0');
+select pg_temp.uji('Foto chat: admin tidak bisa lihat tanpa komplain', :Z, 'admin@unpad.ac.id', $q$select * from storage.objects where bucket_id='chat-images'$q$, 'rows:0');
+
+-- Komplain dengan bukti
+select pg_temp.uji('Bukti: foto bukti milik orang lain ditolak', :V, 'v@unpad.ac.id', $q$insert into reports (reporter,target,conversation_id,reason,photos) values ('f0000000-0000-0000-0000-000000000006','bbbbbbbb-0000-0000-0000-000000000002','33333333-0000-0000-0000-000000000001','Kata-kata kasar','{bbbbbbbb-0000-0000-0000-000000000002/a.jpg}')$q$, 'fail');
+select pg_temp.uji('Bukti: V lapor B + foto + isi chat', :V, 'v@unpad.ac.id', $q$insert into reports (reporter,target,conversation_id,reason,photos,include_chat) values ('f0000000-0000-0000-0000-000000000006','bbbbbbbb-0000-0000-0000-000000000002','33333333-0000-0000-0000-000000000001','Kata-kata kasar','{f0000000-0000-0000-0000-000000000006/a.jpg}',true)$q$, 'ok');
+select pg_temp.uji('Bukti: isi chat tersalin otomatis (2 pesan)', :Z, 'admin@unpad.ac.id', $q$select * from reports where include_chat and jsonb_array_length(chat_log)=2$q$, 'rows:1');
+select pg_temp.uji('Bukti: admin bisa lihat foto chat yang dilaporkan', :Z, 'admin@unpad.ac.id', $q$select * from storage.objects where bucket_id='chat-images'$q$, 'rows:1');
+select pg_temp.uji('Bukti: chat_log tidak bisa dipalsukan pelapor', :B, 'b@mail.unpad.ac.id', $q$insert into reports (reporter,target,item_id,reason,chat_log) values ('bbbbbbbb-0000-0000-0000-000000000002','f0000000-0000-0000-0000-000000000006','11111111-0000-0000-0000-000000000007','Penipuan','[{"me":false,"body":"palsu"}]')$q$, 'ok');
+select pg_temp.uji('Bukti: chat palsu dibuang server', :B, 'b@mail.unpad.ac.id', $q$select * from reports where reporter='bbbbbbbb-0000-0000-0000-000000000002' and reason='Penipuan' and chat_log is null$q$, 'rows:1');
+select pg_temp.uji('Bantuan: tiket bantuan tidak boleh menunjuk orang', :B, 'b@mail.unpad.ac.id', $q$insert into reports (reporter,target,reason) values ('bbbbbbbb-0000-0000-0000-000000000002','f0000000-0000-0000-0000-000000000006','Bantuan')$q$, 'fail');
+select pg_temp.uji('Bukti: upload bukti ke folder sendiri', :V, 'v@unpad.ac.id', $q$insert into storage.objects (bucket_id,name) values ('report-evidence','f0000000-0000-0000-0000-000000000006/a.jpg')$q$, 'ok');
+select pg_temp.uji('Bukti: B tidak bisa lihat bukti V', :B, 'b@mail.unpad.ac.id', $q$select * from storage.objects where bucket_id='report-evidence'$q$, 'rows:0');
+select pg_temp.uji('Bukti: admin bisa lihat bukti', :Z, 'admin@unpad.ac.id', $q$select * from storage.objects where bucket_id='report-evidence'$q$, 'rows:1');
+
+-- Favorit
+select pg_temp.uji('Favorit: B simpan barang V', :B, 'b@mail.unpad.ac.id', $q$insert into favorites (user_id,item_id) values ('bbbbbbbb-0000-0000-0000-000000000002','11111111-0000-0000-0000-000000000007')$q$, 'ok');
+select pg_temp.uji('Favorit: tidak bisa simpan atas nama orang', :B, 'b@mail.unpad.ac.id', $q$insert into favorites (user_id,item_id) values ('aaaaaaaa-0000-0000-0000-000000000001','11111111-0000-0000-0000-000000000007')$q$, 'fail');
+select pg_temp.uji('Favorit: V tidak bisa lihat siapa yang menyimpan', :V, 'v@unpad.ac.id', $q$select * from favorites$q$, 'rows:0');
+select pg_temp.uji('Favorit: V lihat jumlah penyimpan', :V, 'v@unpad.ac.id', $q$select 1 where fav_count('11111111-0000-0000-0000-000000000007')=1$q$, 'rows:1');
+
+-- Tangguhkan akun
+select pg_temp.uji('Tangguhkan: B tidak bisa menangguhkan orang', :B, 'b@mail.unpad.ac.id', $q$select admin_set_suspend('f0000000-0000-0000-0000-000000000006','spam')$q$, 'fail');
+select pg_temp.uji('Tangguhkan: admin tidak bisa menangguhkan admin', :Z, 'admin@unpad.ac.id', $q$select admin_set_suspend('eeeeeeee-0000-0000-0000-000000000005','x')$q$, 'fail');
+select pg_temp.uji('Tangguhkan: admin menangguhkan V', :Z, 'admin@unpad.ac.id', $q$select admin_set_suspend('f0000000-0000-0000-0000-000000000006','Spam berulang')$q$, 'ok');
+select pg_temp.uji('Tangguhkan: barang V hilang dari beranda', :B, 'b@mail.unpad.ac.id', $q$select * from items where owner='f0000000-0000-0000-0000-000000000006'$q$, 'rows:0');
+select pg_temp.uji('Tangguhkan: V tidak bisa posting', :V, 'v@unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('f0000000-0000-0000-0000-000000000006','unpad','Kipas','Elektronik','Baik','Donate',0,'{x}')$q$, 'fail');
+select pg_temp.uji('Tangguhkan: V tidak bisa edit barang', :V, 'v@unpad.ac.id', $q$update items set title='Lampu murah' where id='11111111-0000-0000-0000-000000000007'$q$, 'fail');
+select pg_temp.uji('Tangguhkan: V melihat alasannya', :V, 'v@unpad.ac.id', $q$select 1 where my_account()->>'suspend_reason'='Spam berulang'$q$, 'rows:1');
+select pg_temp.uji('Tangguhkan: V tidak bisa mencabut sendiri', :V, 'v@unpad.ac.id', $q$update profiles set suspended_at=null where id='f0000000-0000-0000-0000-000000000006'$q$, 'fail');
+select pg_temp.uji('Tangguhkan: admin memulihkan V', :Z, 'admin@unpad.ac.id', $q$select admin_set_suspend('f0000000-0000-0000-0000-000000000006',null)$q$, 'ok');
+select pg_temp.uji('Tangguhkan: barang V tampil lagi', :B, 'b@mail.unpad.ac.id', $q$select * from items where owner='f0000000-0000-0000-0000-000000000006'$q$, 'rows:1');
+select pg_temp.uji('Admin: daftar pengguna menandai kampus tidak sesuai', :Z, 'admin@unpad.ac.id', $q$select * from admin_users() where verified$q$, 'rows:5');
+
+-- Bayar otomatis hanya untuk QRIS demo
+update public.settings set value = 'true'::jsonb where key = 'pay_auto';
+update public.settings set value = 'true'::jsonb where key = 'qris_demo';
+select pg_temp.uji('Demo: QRIS demo + otomatis aktif', :Z, 'admin@unpad.ac.id', $q$select 1 where pay_auto()$q$, 'rows:1');
+select pg_temp.uji('Demo: admin pasang QRIS asli', :Z, 'admin@unpad.ac.id', $q$update settings set value='"000201010211ASLI"'::jsonb where key='qris_payload'$q$, 'ok');
+select pg_temp.uji('Demo: QRIS asli mematikan bayar otomatis', :Z, 'admin@unpad.ac.id', $q$select 1 where not pay_auto()$q$, 'rows:1');
+
+-- Sakelar wajib verifikasi
+select pg_temp.uji('Sakelar: pengguna biasa tidak bisa mematikan wajib verifikasi', :B, 'b@mail.unpad.ac.id', $q$update settings set value='false'::jsonb where key='require_verified'$q$, 'fail');
+insert into auth.users values ('f0000000-0000-0000-0000-000000000008','n@unpad.ac.id');
+\set N '''f0000000-0000-0000-0000-000000000008'''
+select pg_temp.uji('Sakelar: akun baru N (belum verifikasi)', :N, 'n@unpad.ac.id', $q$insert into profiles (id,email,name,campus,terms_at) values ('f0000000-0000-0000-0000-000000000008','n@unpad.ac.id','N','unpad',now())$q$, 'ok');
+select pg_temp.uji('Sakelar: saat wajib, N tidak bisa posting', :N, 'n@unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('f0000000-0000-0000-0000-000000000008','unpad','Kursi','Perabot Kos','Baik','Donate',0,'{x}')$q$, 'fail');
+select pg_temp.uji('Sakelar: admin mematikan wajib verifikasi', :Z, 'admin@unpad.ac.id', $q$update settings set value='false'::jsonb where key='require_verified'$q$, 'ok');
+select pg_temp.uji('Sakelar: saat tidak wajib, N bisa posting', :N, 'n@unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('f0000000-0000-0000-0000-000000000008','unpad','Kursi','Perabot Kos','Baik','Donate',0,'{x}')$q$, 'ok');
+select pg_temp.uji('Sakelar: N tetap tanpa lencana terverifikasi', :B, 'b@mail.unpad.ac.id', $q$select id from profiles where id='f0000000-0000-0000-0000-000000000008' and verified_at is null$q$, 'rows:1');
 
 select no, status, skenario, harap, dapat from hasil order by no;
 select count(*) filter (where status='PASS') as lulus, count(*) as total from hasil;

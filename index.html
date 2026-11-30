@@ -153,6 +153,7 @@
   <footer class="lp-foot">
     <img src="img/logo.svg" alt="ReUse">
     <p>Daftar pakai email kampus · Chat langsung dengan pemilik · COD di area kampus</p>
+    <p><button type="button" class="glink dark" data-go="terms">Ketentuan & Kebijakan Privasi</button></p>
   </footer>
 </section>
 
@@ -174,9 +175,11 @@
     <p id="emailP">Selamat datang! Masuk pakai email kampusmu.</p>
     <label class="gfield"><input id="emailI" type="email" placeholder="Email kampus (.ac.id)" autocomplete="email"><span data-ic="mail"></span></label>
     <label class="gfield" id="pwWrap" hidden><input id="pwI" type="password" placeholder="Password (min. 6 karakter)" autocomplete="current-password"><button type="button" id="pwEye" aria-label="Lihat password"><span data-ic="eye"></span></button></label>
+    <label class="gfield" id="pw2Wrap" hidden><input id="pwI2" type="password" placeholder="Ulangi password" autocomplete="new-password"></label>
     <div class="err" id="emailE"></div>
     <button class="gbtn" id="emailB">Kirim kode OTP</button>
-    <div class="gnote">Belum punya akun? <b>Otomatis dibuat</b> saat pertama masuk.</div>
+    <div class="gnote"><button type="button" class="glink" id="forgotB">Lupa password?</button></div>
+    <div class="gnote" id="modeNote">Belum punya akun? <button type="button" class="glink" id="modeB"><b>Daftar</b></button></div>
   </form>
 </section>
 
@@ -201,6 +204,7 @@
   <div class="body">
     <p style="font-size:12.5px;color:var(--mut);margin-bottom:14px;line-height:1.5">Barang dan titik COD akan disesuaikan dengan kampus yang kamu pilih.</p>
     <div class="camp" id="campL"></div>
+    <label class="cfchk tchk" id="campT" hidden><input type="checkbox" id="campTI"> <span>Saya menyetujui <button type="button" class="glink dark" data-go="terms">Ketentuan & Kebijakan Privasi</button> ReUse.</span></label>
     <div class="err" id="campE"></div>
   </div>
   <div class="foot"><button class="btn" id="campB">Simpan & lanjut</button></div>
@@ -213,9 +217,11 @@
     <div class="srow"><button class="search" data-tab="search"><span data-ic="search"></span>Cari barang di sekitar kampus</button>
       <button class="fbtn" id="filterBtn" aria-label="Filter"><span data-ic="sliders"></span><i id="fDot" hidden></i></button></div>
   </div>
+  <div class="acctslot" hidden></div>
   <div class="chips" id="chips"></div>
   <div class="fsum" id="fSum"></div>
   <div class="grid" id="grid"></div>
+  <div class="more" id="hMore"></div>
 </section>
 
 <!-- POST -->
@@ -276,7 +282,10 @@
     <small class="scamp" id="sCamp"></small>
   </div>
   <div class="chips" id="sCats"></div>
+  <div class="sopts"><label class="ssort"><span data-ic="sliders"></span><select id="sSort" aria-label="Urutkan"><option value="baru">Terbaru</option><option value="murah">Termurah</option><option value="mahal">Termahal</option></select></label>
+    <button class="chip" id="sPrice" type="button">Harga</button></div>
   <div class="grid" id="sGrid"></div>
+  <div class="more" id="sMore"></div>
 </section>
 
 <!-- CHAT LIST (PBI-08) -->
@@ -288,12 +297,13 @@
 <!-- CHAT ROOM (PBI-08) -->
 <section class="screen" id="chat">
   <div class="top"><button class="ibtn" id="chBack" aria-label="Kembali"><span data-ic="left"></span></button>
-    <div class="chhead" id="chHead"></div><button class="ibtn flag" id="chFlag" aria-label="Komplain" hidden><span data-ic="flag"></span></button></div>
+    <div class="chhead" id="chHead"></div><button class="ibtn flag" id="chFlag" aria-label="Menu chat: laporkan atau blokir" hidden><span data-ic="flag"></span></button></div>
   <div class="msgs" id="msgs"></div>
   <button class="chrate" id="chRate" hidden><span data-ic="star"></span>Barang sudah kamu terima. Beri rating penjual</button>
-  <div class="composer">
+  <div class="chblock" id="chBlock" hidden></div>
+  <div class="composer" id="chComp">
     <div class="tpls" id="tpls"></div>
-    <form class="crow" id="chF"><button type="button" class="ibtn cod" id="chCod" aria-label="Atur waktu & tempat COD"><span data-ic="cal"></span></button><input class="field" id="chI" maxlength="1000" placeholder="Tulis pesan…" autocomplete="off"><button class="btn sendb" id="chB" aria-label="Kirim"><span data-ic="send"></span></button></form>
+    <form class="crow" id="chF"><button type="button" class="ibtn cod" id="chCod" aria-label="Atur waktu & tempat COD"><span data-ic="cal"></span></button><button type="button" class="ibtn cod" id="chImg" aria-label="Kirim foto"><span data-ic="img"></span></button><input type="file" id="chImgI" accept="image/*" hidden><input class="field" id="chI" maxlength="1000" placeholder="Tulis pesan…" autocomplete="off"><button class="btn sendb" id="chB" aria-label="Kirim"><span data-ic="send"></span></button></form>
   </div>
 </section>
 
@@ -315,19 +325,31 @@
   <div class="top"><h1>Profil</h1></div>
   <div class="prof"><div class="av" id="pfAv"></div><h2 id="pfN"></h2><p id="pfE"></p>
     <div class="verif" style="text-align:left;margin-top:14px" id="pfV"></div></div>
+  <div class="acctslot pfsec" hidden></div>
   <div class="pfsec"><button class="pfrate" id="pfRate"></button></div>
   <div class="pfsec" id="pfTodo" hidden></div>
   <div class="pfsec" id="pfReports" hidden></div>
   <div class="pfsec"><h3>Aktivitas</h3><div class="pfstats" id="pfStats"></div></div>
   <div class="pfsec"><h3>Dampakmu</h3><div class="impact" id="pfImpact"></div></div>
   <div class="pfsec"><h3>Barangku</h3><div id="pfItems"></div></div>
+  <div class="pfsec" id="pfFavs" hidden></div>
   <div class="list">
     <button id="adminBtn" hidden><span data-ic="shield"></span>Panel admin<span class="r"><em class="acount" id="admCount" hidden></em><span data-ic="right"></span></span></button>
     <div><span data-ic="pin"></span>Kampus<span class="r" id="pfC"></span></div>
     <button id="editName"><span data-ic="user"></span>Ubah nama<span class="r"><span data-ic="right"></span></span></button>
+    <button id="pwBtn"><span data-ic="lock"></span>Ubah password<span class="r"><span data-ic="right"></span></span></button>
+    <button id="blkBtn"><span data-ic="shield"></span>Pengguna diblokir<span class="r"><em class="acount" id="blkCount" hidden></em><span data-ic="right"></span></span></button>
+    <button id="helpBtn"><span data-ic="headset"></span>Tanya admin<span class="r"><span data-ic="right"></span></span></button>
+    <button data-go="terms"><span data-ic="book"></span>Ketentuan & Privasi<span class="r"><span data-ic="right"></span></span></button>
     <button id="logout" style="color:#B3261E"><span data-ic="out"></span>Keluar</button>
   </div>
   <div style="height:110px"></div>
+</section>
+
+<!-- KETENTUAN & PRIVASI -->
+<section class="screen" id="terms">
+  <div class="top"><button class="ibtn" id="termsBack" aria-label="Kembali"><span data-ic="left"></span></button><h1>Ketentuan & Privasi</h1></div>
+  <div class="body termsbox" id="termsBody"></div>
 </section>
 
 <nav class="nav" id="nav" hidden>
@@ -345,6 +367,19 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="js/config.js"></script>
 <script src="js/qris.js"></script>
-<script src="js/app.js"></script>
+<script src="js/app/core.js"></script>
+<script src="js/app/trust.js"></script>
+<script src="js/app/auth.js"></script>
+<script src="js/app/browse.js"></script>
+<script src="js/app/post.js"></script>
+<script src="js/app/item.js"></script>
+<script src="js/app/deal.js"></script>
+<script src="js/app/pay.js"></script>
+<script src="js/app/rating.js"></script>
+<script src="js/app/chat.js"></script>
+<script src="js/app/profile.js"></script>
+<script src="js/app/admin.js"></script>
+<script src="js/app/cs.js"></script>
+<script src="js/app/boot.js"></script>
 </body>
 </html>
