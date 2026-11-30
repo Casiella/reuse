@@ -103,7 +103,7 @@ async function afterLogin(user){
   if(error){toast(errMsg(error))}
   const {data:adm}=await sb.rpc('is_admin');S.admin=!!adm;refreshPending();
   if(prof?.campus){S.me=prof;S.filter.campus=prof.campus;await loadAccount();startRealtime();
-    go(S.q?'search':'home');paintAcctBars();
+    go(S.q?'search':'home');paintAcctBars();consumeLink();refreshPush();
     if(RECOVERY)newPasswordModal(true);
     else if(ACCT?.suspended_at)suspendedModal();
     else if(ACCT&&!ACCT.campus_ok)gate();

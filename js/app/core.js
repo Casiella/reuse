@@ -12,6 +12,7 @@ headset:'<path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="13" width="4" heigh
 edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
 img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
 map:'<path d="M9 18l-6 3V6l6-3 6 3 6-3v15l-6 3z"/><path d="M9 3v15M15 6v15"/>',
+bell:'<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
 flag:'<path d="M4 22V4a1 1 0 0 1 1-1h12l-2 4 2 4H5"/>',
 search:'<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
 lock:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
@@ -94,10 +95,10 @@ const campusOf=id=>CAMPUS.find(c=>c.id===id)||{id,n:id||'Kampus',s:id||'Kampus',
 const activeCampuses=()=>CAMPUS.filter(c=>c.active!==false||c.id===S.me?.campus);
 const codName=i=>i.codPlace||campusOf(i.campus).cod[i.cod]||'Titik COD';
 const PAY_BUCKET='payment-proofs';
-let FEE=0,FEE_SET=0,SFEE=0,SFEE_SET=0,QRIS=null,QRIS_NAME='ReUse',QRIS_PAYLOAD=null,QRIS_DEMO=false,PAY_AUTO=false,REQ_V=false,REQUIRE_VERIFIED=false;
+let FEE=0,FEE_SET=0,SFEE=0,SFEE_SET=0,QRIS=null,QRIS_NAME='ReUse',QRIS_PAYLOAD=null,QRIS_DEMO=false,PAY_AUTO=false,REQ_V=false,REQUIRE_VERIFIED=false,VAPID=null;
 const loadScript=src=>new Promise((res,rej)=>{if(document.querySelector(`script[src="${src}"]`))return res();const el=document.createElement('script');el.src=src;el.onload=res;el.onerror=rej;document.head.appendChild(el)});
 async function loadSettings(){try{const {data}=await sb.from('settings').select('key,value');
-  (data||[]).forEach(r=>{if(r.key==='post_fee')FEE_SET=+r.value||0;if(r.key==='sundul_fee')SFEE_SET=+r.value||0;if(r.key==='qris_url')QRIS=r.value||null;if(r.key==='qris_name')QRIS_NAME=r.value||'ReUse';if(r.key==='qris_payload')QRIS_PAYLOAD=r.value||null;if(r.key==='qris_demo')QRIS_DEMO=r.value===true;if(r.key==='pay_auto')PAY_AUTO=r.value===true;if(r.key==='require_verified')REQ_V=r.value===true});
+  (data||[]).forEach(r=>{if(r.key==='post_fee')FEE_SET=+r.value||0;if(r.key==='sundul_fee')SFEE_SET=+r.value||0;if(r.key==='qris_url')QRIS=r.value||null;if(r.key==='qris_name')QRIS_NAME=r.value||'ReUse';if(r.key==='qris_payload')QRIS_PAYLOAD=r.value||null;if(r.key==='qris_demo')QRIS_DEMO=r.value===true;if(r.key==='pay_auto')PAY_AUTO=r.value===true;if(r.key==='require_verified')REQ_V=r.value===true;if(r.key==='vapid_public')VAPID=r.value});
   PAY_AUTO=PAY_AUTO&&QRIS_DEMO;REQUIRE_VERIFIED=REQ_V;FEE=QRIS||QRIS_PAYLOAD?FEE_SET:0;SFEE=QRIS||QRIS_PAYLOAD?SFEE_SET:0}catch(_){}}
 async function loadCampuses(){try{const {data,error}=await sb.from('campuses').select('*').order('sort').order('name');
   if(!error&&data&&data.length)CAMPUS=data.map(c=>({id:c.id,n:c.name,s:c.short,loc:c.loc,dom:c.domain,cod:c.cod,area:c.areas||[],active:c.active,sort:c.sort}))}catch(_){}}

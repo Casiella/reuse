@@ -1,0 +1,23 @@
+{
+  "name": "ReUse — Your Old, Their Gold",
+  "short_name": "ReUse",
+  "description": "Jual, tukar, dan donasi barang bekas sesama mahasiswa di sekitar kampus.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6FAF4",
+  "theme_color": "#2D4B33",
+  "lang": "id",
+  "categories": ["shopping", "lifestyle"],
+  "icons": [
+    { "src": "/img/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/img/icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Posting barang", "url": "/?open=post", "icons": [{ "src": "/img/icons/icon-192.png", "sizes": "192x192" }] },
+    { "name": "Chat", "url": "/?open=chats", "icons": [{ "src": "/img/icons/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

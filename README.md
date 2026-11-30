@@ -28,14 +28,34 @@ Juga di sprint ini: PBI-01 (OTP) dan PBI-02 (posting) yang sebelumnya disimulasi
 
 ```
 reuse/
-├── index.html            # semua layar (section.screen)
-├── css/styles.css        # gaya & token warna
-├── js/config.js          # ← ISI URL & anon key Supabase di sini
-├── js/app.js             # logika aplikasi + query Supabase
-├── supabase/migrations/001_sprint2_schema.sql   # tabel, RLS, storage, realtime (jalankan sekali)
-├── img/                  # foto barang contoh
+├── index.html              # semua layar (section.screen)
+├── manifest.webmanifest    # PWA: nama, ikon, mode layar penuh
+├── sw.js                   # service worker: offline + notifikasi push
+├── css/styles.css          # gaya & token warna
+├── js/config.js            # URL & publishable key Supabase
+├── js/qris.js, js/vendor/  # QRIS dinamis, pembaca & pembuat QR
+├── js/app/                 # logika aplikasi, satu file per fitur (dimuat berurutan, berbagi ruang lingkup)
+│   ├── core.js     ikon, koneksi, data, navigasi, query barang (sinonim, halaman)
+│   ├── trust.js    verifikasi email, password, ketentuan, tangguhkan, blokir, tanya admin
+│   ├── auth.js     masuk/daftar, pilih kampus
+│   ├── browse.js   beranda, filter, pencarian, muat lagi
+│   ├── post.js     posting & edit barang
+│   ├── item.js     detail, tandai selesai, sundul, favorit, peta COD
+│   ├── deal.js     kartu COD di chat
+│   ├── pay.js      bayar QRIS
+│   ├── rating.js   rating penjual
+│   ├── chat.js     chat, foto chat, tanda dibaca, realtime
+│   ├── profile.js  profil, favorit, komplain + bukti
+│   ├── admin.js    panel admin
+│   ├── cs.js       bot customer service
+│   ├── pwa.js      pasang aplikasi, notifikasi push, tautan notifikasi
+│   └── boot.js     start aplikasi (paling akhir)
+├── supabase/migrations/    # 001–015, jalankan berurutan
+├── supabase/functions/push # Edge Function pengirim notifikasi
+├── supabase/tests/rls_test.sql  # 217 skenario uji keamanan
+├── img/ (icons/ untuk PWA)
 ├── vercel.json
-└── docs/ (sprint-N.md per sprint, changelog.md)
+└── docs/ (sprint-N.md, changelog.md)
 ```
 
 ## Setup Supabase (± 10 menit)
@@ -89,10 +109,16 @@ Lalu di Vercel: **Add New → Project →** pilih repo `reuse` → Framework Pre
 3. Atur biaya per posting (default Rp2.000; isi 0 untuk gratis) → **Simpan pengaturan**.
 4. Penjual akan melihat QRIS dengan nominal yang sudah terisi, lalu upload bukti bayar. Setujui atau tolak di tab **Bayar**.
 
+## Wajib dilakukan di dashboard Supabase (tidak bisa lewat kode)
+
+1. **Authentication → URL Configuration**: *Site URL* = `https://reuse-id.vercel.app`, lalu tambahkan `https://reuse-id.vercel.app/**` di *Redirect URLs*. Tanpa ini, link verifikasi & lupa password mengarah ke `localhost:3000`.
+2. **Authentication → Emails → SMTP Settings**: pasang SMTP sendiri (mis. Resend/Brevo/Gmail). Server email bawaan Supabase **hanya mengirim ke anggota tim proyek** dan dibatasi beberapa email per jam, jadi pengguna biasa tidak akan menerima link verifikasi/lupa password.
+3. Setelah SMTP jalan dan sudah dites: **Panel admin → Ringkasan → Wajib verifikasi email** dinyalakan.
+4. **Authentication → Providers → Email**: nyalakan *Confirm email* dan (paket Pro) *Leaked password protection*.
+
 ## Catatan teknis
 
-- **Keamanan** diatur oleh RLS di `supabase/migrations/001_sprint2_schema.sql`: hanya email `.ac.id` yang bisa membuat profil, posting hanya ke kampus sendiri, hanya pemilik yang bisa menghapus barangnya, dan chat hanya bisa dibaca dua pesertanya. *anon key* memang aman ditaruh di frontend.
-- **Foto** dikecilkan ke 800 px (JPEG) di browser, lalu diunggah ke bucket `item-photos/<user-id>/…`.
-- **Barang contoh** (5 barang di folder `img/`) hanya tampil kalau kampus itu belum punya barang asli. Barang contoh tidak bisa di-chat.
-- **Area kos** per kampus ada di konstanta `CAMPUS` (`area: [...]`) di `js/app.js`.
-- Masih dikunci (ikon gembok): favorit, bagikan, edit profil.
+- **Keamanan** diatur oleh RLS + trigger di `supabase/migrations/` dan diuji oleh `supabase/tests/rls_test.sql` (217 skenario). Ringkas: hanya email `.ac.id`, kampus wajib sesuai domain email, verifikasi email dibuktikan lewat link (JWT `amr`), akun tangguhan tidak bisa menulis apa pun dan barangnya disembunyikan, blokir berlaku dua arah di server, foto chat & bukti komplain privat (link bertanda tangan), isi chat untuk bukti disalin oleh server, bayar otomatis hanya untuk QRIS demo.
+- **Notifikasi push**: trigger database → `pg_net` → Edge Function `push` (header rahasia) → Web Push. Kunci VAPID dibuat otomatis dan disimpan di skema `private` yang tidak bisa dibaca aplikasi.
+- **Foto** dikecilkan di browser (barang 800 px, chat/bukti 1280 px) sebelum diunggah.
+- **Kampus, titik COD, dan area kos** hanya dari tabel `campuses` (diatur di Panel admin → Kampus).

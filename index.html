@@ -6,6 +6,11 @@
 <meta name="theme-color" content="#2D4B33">
 <title>ReUse</title>
 <link rel="icon" href="img/logo.svg">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ReUse">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="css/styles.css">
@@ -339,6 +344,8 @@
     <button id="editName"><span data-ic="user"></span>Ubah nama<span class="r"><span data-ic="right"></span></span></button>
     <button id="pwBtn"><span data-ic="lock"></span>Ubah password<span class="r"><span data-ic="right"></span></span></button>
     <button id="blkBtn"><span data-ic="shield"></span>Pengguna diblokir<span class="r"><em class="acount" id="blkCount" hidden></em><span data-ic="right"></span></span></button>
+    <button id="notifBtn"><span data-ic="bell"></span>Notifikasi<span class="r"><em class="acount" id="notifSt"></em><span data-ic="right"></span></span></button>
+    <button id="installBtn" hidden><span data-ic="up"></span>Pasang aplikasi di HP<span class="r"><span data-ic="right"></span></span></button>
     <button id="helpBtn"><span data-ic="headset"></span>Tanya admin<span class="r"><span data-ic="right"></span></span></button>
     <button data-go="terms"><span data-ic="book"></span>Ketentuan & Privasi<span class="r"><span data-ic="right"></span></span></button>
     <button id="logout" style="color:#B3261E"><span data-ic="out"></span>Keluar</button>
@@ -380,6 +387,7 @@
 <script src="js/app/profile.js"></script>
 <script src="js/app/admin.js"></script>
 <script src="js/app/cs.js"></script>
+<script src="js/app/pwa.js"></script>
 <script src="js/app/boot.js"></script>
 </body>
 </html>

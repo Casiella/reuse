@@ -6,7 +6,7 @@ async function renderProfile(){const c=myCampus(),v=!!ACCT?.verified;$('#pfAv').
     :svg('mail')+`<span><b>Email belum diverifikasi</b><br>Barangmu tampil tanpa lencana terverifikasi.</span>`;
   $('#pfV').classList.toggle('warn',!v);
   $('#pfC').textContent=c.s;$('#adminBtn').hidden=!S.admin;paintAcctBars();
-  $('#blkCount').textContent=BLOCKED.size;$('#blkCount').hidden=!BLOCKED.size;
+  paintNotif();  $('#blkCount').textContent=BLOCKED.size;$('#blkCount').hidden=!BLOCKED.size;
   $('#pfStats').innerHTML=skel(3);$('#pfItems').innerHTML='';
   const [d,rt,todo,reps,favs]=await Promise.all([myImpact(),sellerRating(S.uid),toRate(),myReports(),myFavs()]);if(cur!=='profile')return;
   $('#pfFavs').hidden=!favs.length;

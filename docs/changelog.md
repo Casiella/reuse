@@ -1,5 +1,19 @@
 # Changelog
 
+## 2026-11-30 · Menutup celah (hasil kritik)
+- **Verifikasi email sungguhan** (migrasi 014): lencana hijau hanya untuk akun yang membuka link dari email kampusnya (dicek dari JWT `amr`). Sakelar admin "Wajib verifikasi email" untuk mengunci posting/chat/COD/bayar bagi akun belum terverifikasi (nyalakan setelah SMTP terpasang).
+- **Kampus wajib sesuai domain email** (server), email profil tidak bisa diubah, kampus barang tidak bisa dipindah.
+- **Masuk/Daftar terpisah**, password baru min. 8 karakter (huruf + angka), **Lupa password** & **Ubah password**.
+- **Ketentuan & Kebijakan Privasi**: layar sendiri, wajib disetujui saat daftar (pengguna lama diminta menyetujui).
+- **Edit barang** (judul, harga, foto, deskripsi, COD) tanpa bayar ulang; tercatat "diedit".
+- **Blokir pengguna** (dua arah di server) dan **tangguhkan akun** oleh admin (barang disembunyikan, alasan terlihat pengguna, bisa ajukan banding).
+- **Komplain dengan bukti**: maks. 3 foto + isi chat yang disalin server; admin melihat bukti & isi chat yang dilampirkan. **Tanya admin** (tiket bantuan) dari Profil dan bot CS.
+- **Bayar otomatis hanya untuk QRIS demo**; memasang QRIS asli otomatis mematikannya. Pemasukan demo dipisah dari pemasukan asli.
+- **Favorit**, **foto di chat** (privat), **link Google Maps** untuk titik COD, **muat lagi/infinite scroll**, **pencarian dengan sinonim**, filter harga, urutan termurah/termahal.
+- **PWA**: manifest, ikon, service worker (bisa dibuka offline), tombol pasang aplikasi. **Notifikasi push** (migrasi 015 + Edge Function `push`) untuk chat, COD, barang selesai, rating, pembayaran, komplain.
+- Kode dipecah dari satu `app.js` (1.059 baris) menjadi 15 file per fitur di `js/app/`; data kampus hanya dari database.
+- Uji keamanan: 217 skenario.
+
 ## 2026-11-26 · Customer service (bot)
 - Tombol bulat CS (ikon headset) di kanan bawah beranda, cari, chat, dan profil. Membuka jendela chat dengan bot.
 - Bot FAQ berjalan di browser (tanpa server/API): mencocokkan kata kunci untuk ±20 topik (posting, biaya & QRIS, Sundul, COD & tips aman, chat & tanda dibaca, tandai selesai, rating, komplain, hapus barang, barang tidak muncul, akun, kampus, dll.).

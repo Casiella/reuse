@@ -317,5 +317,16 @@ select pg_temp.uji('Sakelar: admin mematikan wajib verifikasi', :Z, 'admin@unpad
 select pg_temp.uji('Sakelar: saat tidak wajib, N bisa posting', :N, 'n@unpad.ac.id', $q$insert into items (owner,campus,title,category,condition,mode,cod,photos) values ('f0000000-0000-0000-0000-000000000008','unpad','Kursi','Perabot Kos','Baik','Donate',0,'{x}')$q$, 'ok');
 select pg_temp.uji('Sakelar: N tetap tanpa lencana terverifikasi', :B, 'b@mail.unpad.ac.id', $q$select id from profiles where id='f0000000-0000-0000-0000-000000000008' and verified_at is null$q$, 'rows:1');
 
+-- Notifikasi push
+select pg_temp.uji('Push: V daftar perangkat', :V, 'v@unpad.ac.id', $q$select push_subscribe('https://push.example/v1','pk','au')$q$, 'ok');
+select pg_temp.uji('Push: B tidak bisa lihat langganan V', :B, 'b@mail.unpad.ac.id', $q$select * from push_subscriptions$q$, 'rows:0');
+select pg_temp.uji('Push: tidak bisa daftar atas nama orang', :B, 'b@mail.unpad.ac.id', $q$insert into push_subscriptions (user_id,endpoint,p256dh,auth) values ('f0000000-0000-0000-0000-000000000006','https://push.example/x','a','b')$q$, 'fail');
+select pg_temp.uji('Push: endpoint harus https', :B, 'b@mail.unpad.ac.id', $q$select push_subscribe('http://evil.example/x','a','b')$q$, 'fail');
+select pg_temp.uji('Push: aplikasi tidak bisa baca kunci rahasia', :B, 'b@mail.unpad.ac.id', $q$select push_config()$q$, 'fail');
+select pg_temp.uji('Push: aplikasi tidak bisa mengirim notifikasi sembarangan', :B, 'b@mail.unpad.ac.id', $q$select push_send('f0000000-0000-0000-0000-000000000006','Hadiah!','klik','/','x')$q$, 'fail');
+select pg_temp.uji('Push: B kirim pesan ke V', :B, 'b@mail.unpad.ac.id', $q$insert into messages (conversation_id,sender,body) values ('33333333-0000-0000-0000-000000000001','bbbbbbbb-0000-0000-0000-000000000002','Masih ada kak?')$q$, 'ok');
+select pg_temp.uji('Push: notifikasi chat dikirim ke V dengan kode rahasia', :Z, 'admin@unpad.ac.id', $q$select 1 from net.log where body->>'user_id'='f0000000-0000-0000-0000-000000000006' and body->>'body'='Masih ada kak?' and headers ? 'x-push-secret' and body->>'url' like '/?open=chat&id=%'$q$, 'rows:1');
+select pg_temp.uji('Push: B (tanpa langganan) tidak dikirimi', :Z, 'admin@unpad.ac.id', $q$select 1 from net.log where body->>'user_id'='bbbbbbbb-0000-0000-0000-000000000002'$q$, 'rows:0');
+
 select no, status, skenario, harap, dapat from hasil order by no;
 select count(*) filter (where status='PASS') as lulus, count(*) as total from hasil;
